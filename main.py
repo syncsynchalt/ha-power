@@ -71,7 +71,7 @@ def connect() -> str:
 
 
 def display_consumption():
-    consumption = int(float(get_sensor_state('sensor.consumption')))
+    consumption = int(float(get_sensor_state('sensor.electric_meter_power')))
     print("got consumption: %dW" % consumption)
 
     if consumption <= 0:
