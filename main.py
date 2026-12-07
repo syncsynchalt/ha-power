@@ -1,6 +1,5 @@
 import time
 import utime
-import machine
 from picographics import PicoGraphics, DISPLAY_PICO_DISPLAY, PEN_RGB332
 from pimoroni import RGBLED
 from picovector import PicoVector
@@ -82,16 +81,11 @@ def connect() -> str:
     last_status = None
     while not wlan.isconnected():
         display_line("Wifi: %s\n%s" % (wifi_status(wlan.status()), timestamp()))
-        if start_time < utime.time() - 3600:
-            print("Giving up, rebooting")
-            machine.reset()
-
         if last_activation < utime.time() - 60:
             print("Reset wifi chip")
             display_line("Wifi: reconnect")
             wlan.active(False)
-            if last_activation:
-                utime.sleep(1)
+            utime.sleep(1)
             wlan.active(True)
             wlan.connect(ssid, password)
             last_activation = utime.time()
@@ -143,9 +137,8 @@ def display_consumption():
 
 
 if __name__=='__main__':
-    led.set_rgb(2, 2, 0)
+    led.set_rgb(0, 0, 0)
     connect()
-    led.set_rgb(2, 2, 2)
 
     while True:
         try:
