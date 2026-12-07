@@ -1,5 +1,6 @@
 import time
 import utime
+import machine
 from picographics import PicoGraphics, DISPLAY_PICO_DISPLAY, PEN_RGB332
 from pimoroni import RGBLED
 from picovector import PicoVector
@@ -48,20 +49,62 @@ def get_sensor_state(sensor: str) -> str:
     return data['state']
 
 
+def wifi_status(s: int) -> str:
+    ''' Human-readable wifi status '''
+    if s == network.STAT_IDLE:
+        return "idle"
+    if s == network.STAT_CONNECTING:
+        return "connecting"
+    if s == network.STAT_WRONG_PASSWORD:
+        return "badpass"
+    if s == network.STAT_NO_AP_FOUND:
+        return "no ap"
+    if s == network.CONNECT_FAIL:
+        return "connfail"
+    if s == network.GOT_IP:
+        return "success"
+    return str(s)
+
+
+def timestamp() -> str:
+    y, m, d, hh, mm, ss, *_ = time.localtime()
+    return "%02d:%02d:%02d" % (hh, mm, ss)
+
+
 def connect() -> str:
     ssid = secrets.wifi_ssid
     password = secrets.wifi_pass
     if wlan.isconnected():
         return wlan.ifconfig()[0]
 
-    display_line("Wifi...")
-    wlan.active(True)
-    wlan.connect(ssid, password)
+    start_time = utime.time()
+    last_activation = 0
+    last_status = None
     while not wlan.isconnected():
-        print("waiting, status %s..." % wlan.status())
+        display_line("Wifi: %s\n%s" % (wifi_status(wlan.status()), timestamp()))
+        if start_time < utime.time() - 3600:
+            print("Giving up, rebooting")
+            machine.reset()
+
+        if last_activation < utime.time() - 60:
+            print("Reset wifi chip")
+            display_line("Wifi: reconnect")
+            wlan.active(False)
+            if last_activation:
+                utime.sleep(1)
+            wlan.active(True)
+            wlan.connect(ssid, password)
+            last_activation = utime.time()
         utime.sleep(1)
+
+    try:
+        url = 'http://crafty.local:8080/alive.txt'
+        print('Trying HTTP request to %s' % url)
+        requests.get(url, timeout=0.5)
+    except Exception as e:
+        pass
+
     ip = wlan.ifconfig()[0]
-            
     display_line(ip)
     return ip
 
