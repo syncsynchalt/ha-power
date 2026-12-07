@@ -58,9 +58,9 @@ def wifi_status(s: int) -> str:
         return "badpass"
     if s == network.STAT_NO_AP_FOUND:
         return "no ap"
-    if s == network.CONNECT_FAIL:
+    if s == network.STAT_CONNECT_FAIL:
         return "connfail"
-    if s == network.GOT_IP:
+    if s == network.STAT_GOT_IP:
         return "success"
     return str(s)
 
@@ -83,14 +83,17 @@ def connect() -> str:
         display_line("Wifi: %s\n%s" % (wifi_status(wlan.status()), timestamp()))
         if last_activation < utime.time() - 60:
             print("Reset wifi chip")
-            display_line("Wifi: reconnect")
+            display_line("Wifi: power down")
             wlan.active(False)
             utime.sleep(1)
+            display_line("Wifi: power up")
             wlan.active(True)
+            display_line("Wifi: reconnect")
             wlan.connect(ssid, password)
             last_activation = utime.time()
         utime.sleep(1)
 
+    display_line("Wifi: connected")
     try:
         url = 'http://crafty.local:8080/alive.txt'
         print('Trying HTTP request to %s' % url)
