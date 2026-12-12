@@ -34,7 +34,6 @@ def display_line(s: str):
     display.set_pen(WHITE)
     display.text(s, 2, 2, WIDTH-2, 4)
     display.update()
-    utime.sleep(1)
 
 
 def get_sensor_state(sensor: str) -> str:
@@ -74,7 +73,9 @@ def connect() -> str:
     ssid = secrets.wifi_ssid
     password = secrets.wifi_pass
     if wlan.isconnected():
-        return wlan.ifconfig()[0]
+        ip = wlan.ifconfig()[0]
+        print('connected with ip %s' % ip)
+        return ip
 
     start_time = utime.time()
     last_activation = 0
@@ -82,7 +83,6 @@ def connect() -> str:
     while not wlan.isconnected():
         display_line("Wifi: %s\n%s" % (wifi_status(wlan.status()), timestamp()))
         if last_activation < utime.time() - 60:
-            print("Reset wifi chip")
             display_line("Wifi: power down")
             wlan.active(False)
             utime.sleep(1)
@@ -111,7 +111,7 @@ def display_consumption():
     print("got consumption: %dW" % consumption)
 
     if consumption <= 0:
-        led.set_rgb(0, min(1, int(consumption/-100)), 0) 
+        led.set_rgb(0, min(1, int(consumption/-100)), 0)
         pen = GREEN
     else:
         led.set_rgb(min(1, int(consumption/100)), 0, 0)
@@ -131,7 +131,7 @@ def display_consumption():
         top = int(HEIGHT/2 - h/2)
         left = int(WIDTH/2 - w/2)
         display.text(s, left, top, WIDTH, scale)
-    
+
         # x, y, w, h = vector.measure_text(s, 0, 0, None)
         # print(x, y, w, h)
         # vector.text(s, int(WIDTH/2 - w/2), int(HEIGHT/2+h/2), None)
@@ -141,14 +141,24 @@ def display_consumption():
 
 if __name__=='__main__':
     led.set_rgb(0, 0, 0)
-    connect()
+    err_count = 0
 
     while True:
         try:
             connect()
             display_consumption()
+            err_count = 0
         except Exception as e:
-            display_line('Err: %s' % str(e))
+            if hasattr(e, 'message'):
+                display_line('Err: %s' % e.message)
+            else:
+                display_line('%s: %s' % (type(e).__name__[:5], str(e)))
             print(str(e), e)
+            err_count += 1
 
-        time.sleep(5.0)
+            if err_count >= 12:
+                display_line('Resetting wifi')
+                wlan.active(False)
+                err_count = 0
+
+        time.sleep(5)
